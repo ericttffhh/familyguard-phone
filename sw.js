@@ -1,4 +1,4 @@
-const CACHE = 'familyguard-v2';
+const CACHE = 'familyguard-v3';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c =>
     c.addAll(['.', 'manifest.webmanifest', 'icon.svg'])).then(() => self.skipWaiting()));
