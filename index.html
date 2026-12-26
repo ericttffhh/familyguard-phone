@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FamilyGuard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>FamilyGuard 家長監護</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;background:#0b0e13;color:#e8ecf1;max-width:560px;
+ font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
+ padding:18px 16px 96px}
+h1{font-size:21px;margin:2px 0}.sub{color:#9aa5b1;font-size:13px}
+.card{background:#161c24;border:1px solid #222a35;border-radius:18px;padding:16px;margin-bottom:14px}
+.big{font-size:38px;font-weight:750;letter-spacing:-.5px}
+.muted{color:#9aa5b1;font-size:13px;line-height:1.55}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.badge{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:650;white-space:nowrap}
+.ok{background:#12351c;color:#51cf66}.bad{background:#3d1717;color:#ff6b6b}
+.warn{background:#3a2f10;color:#ffd43b}.off{background:#262d38;color:#9aa5b1}
+.bar{height:10px;background:#262d38;border-radius:6px;overflow:hidden;margin:12px 0 6px}
+.bar>div{height:100%;background:linear-gradient(90deg,#4da3ff,#74c0fc);border-radius:6px;transition:width .5s}
+button{border:0;border-radius:13px;padding:14px 10px;font-size:15px;font-weight:650;
+ background:#262d38;color:#e8ecf1;flex:1;cursor:pointer;font-family:inherit}
+button:active{opacity:.72}.primary{background:#4da3ff;color:#fff;width:100%}
+.danger{background:#e03131;color:#fff}.good{background:#2f9e44;color:#fff}
+.btnrow{display:flex;gap:10px;margin-top:10px}
+input{width:100%;padding:14px;border-radius:13px;border:1px solid #2b3542;background:#11161e;
+ color:#fff;font-size:16px;margin:8px 0 14px;font-family:inherit}
+input.pin{text-align:center;letter-spacing:8px;font-size:22px}
+label{font-size:13px;color:#9aa5b1}
+.hidden{display:none!important}
+#login{max-width:380px;margin:9vh auto 0}
+.logo{width:64px;height:64px;margin:0 auto 14px;display:block}
+.center{text-align:center}
+.app-row{padding:9px 0;border-bottom:1px solid #222a35}
+.app-row:last-child{border-bottom:0}
+.app-bar{height:6px;background:#262d38;border-radius:4px;margin-top:6px;overflow:hidden}
+.app-bar>div{height:100%;background:#4da3ff;border-radius:4px}
+.week{display:flex;align-items:flex-end;gap:8px;height:110px;padding-top:8px}
+.day{flex:1;text-align:center;font-size:11px;color:#9aa5b1}
+.day .col{background:#4da3ff;border-radius:6px 6px 0 0;margin:0 auto 6px;width:100%;min-height:3px}
+.day.today .col{background:#51cf66}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(16,21,28,.94);
+ backdrop-filter:blur(14px);border-top:1px solid #222a35;
+ padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;
+ max-width:560px;margin:0 auto}
+nav button{background:transparent;color:#9aa5b1;font-size:13px;padding:9px 4px;border-radius:11px}
+nav button.active{background:#262d38;color:#fff}
+nav .ico{display:block;font-size:19px;margin-bottom:2px}
+.dot{width:9px;height:9px;border-radius:50%;background:#51cf66;display:inline-block;margin-right:6px}
+.dot.offline{background:#ff6b6b}
+.title{font-size:13px;color:#9aa5b1;word-break:break-all;line-height:1.5}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:#262d38;
+ color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;
+ transition:opacity .25s;white-space:nowrap;z-index:9}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<section id="login" class="hidden">
+  <img class="logo" src="icon.svg" alt="">
+  <div class="center"><h1>FamilyGuard</h1>
+  <div class="sub" style="margin:6px 0 22px">家長監護手機網站版</div></div>
+  <div class="btnrow" style="margin:0 0 18px">
+    <button id="modeCloud" onclick="setMode('cloud')">雲端（任何地方）</button>
+    <button id="modeLan" onclick="setMode('lan')">區網（同 Wi-Fi）</button>
+  </div>
+  <div id="cloudFields">
+    <label for="pairing">雲端配對碼（電腦家長模式 → 規則設定產生）</label>
+    <input id="pairing" type="text" autocapitalize="characters" autocomplete="off"
+           placeholder="FG-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX"
+           style="text-align:center;font-family:monospace;font-size:15px">
+  </div>
+  <div id="lanFields" class="hidden">
+    <label for="base">電腦位址（FamilyGuard 總覽頁顯示的網址）</label>
+    <input id="base" type="url" inputmode="url" autocapitalize="off" autocomplete="off"
+           placeholder="http://192.168.1.50:8765">
+    <label for="pin">家長 PIN</label>
+    <input id="pin" class="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+  </div>
+  <button class="primary" onclick="login()">連線並登入</button>
+  <div id="loginErr" class="muted center" style="margin-top:14px"></div>
+  <div class="muted" style="margin-top:22px">
+    雲端模式：在任何地方輸入配對碼即可查看與控制，資料全程加密。
+    配對碼等同密碼，不要傳給別人。區網模式：手機和電腦要在同一個 Wi-Fi。
+  </div>
+</section>
+
+<section id="main" class="hidden">
+  <div class="row">
+    <div><h1 id="pc">電腦</h1>
+    <div class="sub"><span id="dot" class="dot"></span><span id="updated">連線中…</span></div></div>
+    <span id="badge" class="badge off">…</span>
+  </div>
+  <div style="height:14px"></div>
+
+  <div id="tab-home">
+    <div class="card">
+      <div class="muted">今日已使用</div>
+      <div class="big" id="used">–</div>
+      <div class="bar"><div id="progress" style="width:0%"></div></div>
+      <div class="muted" id="limitInfo"></div>
+    </div>
+    <div class="card">
+      <div class="muted">目前正在用</div>
+      <div class="big" id="curApp" style="font-size:27px">–</div>
+      <div class="title" id="curTitle"></div>
+      <div class="muted" id="curInfo" style="margin-top:6px"></div>
+    </div>
+    <div class="btnrow">
+      <button class="danger" onclick="control('lock')">立即鎖機</button>
+      <button class="good" onclick="control('unlock',15)">開放 15 分鐘</button>
+    </div>
+  </div>
+
+  <div id="tab-usage" class="hidden">
+    <div class="card"><div class="muted" style="margin-bottom:4px">今日各 App 用量</div>
+      <div id="topApps"></div></div>
+    <div class="card"><div class="muted">最近 7 天總用量</div>
+      <div class="week" id="week"></div></div>
+    <div class="card"><div class="muted" style="margin-bottom:4px">最近 7 天 App 排行</div>
+      <div id="weekApps"></div></div>
+  </div>
+
+  <div id="tab-control" class="hidden">
+    <div class="card">
+      <div class="muted">鎖定與開放</div>
+      <div class="btnrow"><button class="danger" onclick="control('lock')">立即鎖機</button>
+      <button class="good" onclick="control('unlock',15)">開放 15 分鐘</button></div>
+      <div class="btnrow"><button onclick="control('unlock',60)">開放 60 分鐘</button>
+      <button onclick="control('unlock',0)">開放到午夜</button></div>
+    </div>
+    <div class="card">
+      <div class="muted">額度與監護</div>
+      <div class="btnrow"><button onclick="control('extend',30)">今日 +30 分鐘額度</button>
+      <button id="pauseBtn" onclick="togglePause()">暫停監護</button></div>
+      <div class="btnrow"><button onclick="setLimit()">設定每日上限</button></div>
+    </div>
+  </div>
+
+  <div id="tab-settings" class="hidden">
+    <div class="card">
+      <div class="muted">連線方式</div>
+      <div id="baseShow" style="word-break:break-all;margin:6px 0 4px"></div>
+      <div class="muted" id="windowInfo"></div>
+      <div class="btnrow"><button onclick="changeBase()">更換連線方式</button>
+      <button onclick="logout()">登出</button></div>
+    </div>
+    <div class="card"><div class="muted">
+      把這個網站加入手機主畫面：iPhone Safari 點分享 →「加入主畫面」；
+      Android Chrome 點選單 →「安裝應用程式／加入主畫面」。之後點圖示就是全螢幕開啟。
+    </div></div>
+  </div>
+
+  <nav>
+    <button data-tab="home" class="active" onclick="showTab('home')"><span class="ico">⌂</span>總覽</button>
+    <button data-tab="usage" onclick="showTab('usage')"><span class="ico">◔</span>用量</button>
+    <button data-tab="control" onclick="showTab('control')"><span class="ico">⚿</span>控制</button>
+    <button data-tab="settings" onclick="showTab('settings')"><span class="ico">⚙</span>設定</button>
+  </nav>
+</section>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let base=localStorage.getItem('fg_base')||'';
+let token=localStorage.getItem('fg_token')||'';
+let last=null, timer=null;
+let transport='lan';
+let mode=localStorage.getItem('fg_mode')||
+ (location.protocol==='http:'&&location.port==='8765'?'lan':'cloud');
+if(!base && location.protocol==='http:' && location.port==='8765') base=location.origin;
+$('base').value=base;
+$('pairing').value=localStorage.getItem('fg_pairing')||'';
+function setMode(m){mode=m;localStorage.setItem('fg_mode',m);
+ $('cloudFields').classList.toggle('hidden',m!=='cloud');
+ $('lanFields').classList.toggle('hidden',m!=='lan');
+ $('modeCloud').style.background=m==='cloud'?'#4da3ff':'#262d38';
+ $('modeLan').style.background=m==='lan'?'#4da3ff':'#262d38';
+ $('loginErr').textContent=''}
+setMode(mode);
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,
+ c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),
+ m=Math.floor(s%3600/60),x=s%60;
+ return h?h+' 小時 '+m+' 分':(m?m+' 分 '+x+' 秒':x+' 秒')}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');
+ setTimeout(()=>t.classList.remove('show'),2200)}
+function normalizeBase(v){v=(v||'').trim().replace(/\/+$/,'');
+ if(v&&!/^https?:\/\//i.test(v))v='http://'+v;return v}
+
+async function api(path,opts){opts=opts||{};
+ opts.headers={'Content-Type':'application/json','Authorization':'Bearer '+token};
+ const r=await fetch(base+path,opts);
+ if(r.status===401){logout('登入已過期，請重新輸入 PIN');throw new Error('unauthorized')}
+ return r.json()}
+
+async function login(){
+ if(mode==='cloud'){cloudLogin($('pairing').value);return}
+ transport='lan';
+ base=normalizeBase($('base').value);
+ if(!base){$('loginErr').textContent='請先填電腦位址';return}
+ if(location.protocol==='https:'&&base.startsWith('http:')){
+  $('loginErr').textContent='這個網站是 HTTPS，瀏覽器會擋下連到區網 HTTP 電腦。請直接開電腦顯示的網址，或用 Tailscale。';return}
+ $('loginErr').textContent='連線中…';
+ try{
+  const r=await fetch(base+'/api/login',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({pin:$('pin').value})});
+  const d=await r.json();
+  if(r.ok&&d.token){token=d.token;
+   localStorage.setItem('fg_base',base);localStorage.setItem('fg_token',token);show()}
+  else $('loginErr').textContent=d.error||'PIN 不正確';
+ }catch(e){$('loginErr').textContent='連不到電腦，檢查位址、Wi-Fi 是否相同、FamilyGuard 是否開著'}
+}
+function logout(msg){token='';localStorage.removeItem('fg_token');
+ if(transport==='cloud'){localStorage.removeItem('fg_pairing');cloudDisconnect()}
+ clearInterval(timer);
+ $('main').classList.add('hidden');$('login').classList.remove('hidden');
+ if(msg)$('loginErr').textContent=msg}
+function changeBase(){logout();setMode('lan');$('base').focus()}
+function show(){$('login').classList.add('hidden');$('main').classList.remove('hidden');
+ $('baseShow').textContent=transport==='cloud'?'雲端中繼（配對碼連線）':base;
+ clearInterval(timer);
+ if(transport==='cloud'){timer=setInterval(cloudTick,3000)}
+ else{refresh();timer=setInterval(refresh,3000)}}
+function showTab(name){
+ ['home','usage','control','settings'].forEach(t=>
+  $('tab-'+t).classList.toggle('hidden',t!==name));
+ document.querySelectorAll('nav button').forEach(b=>
+  b.classList.toggle('active',b.dataset.tab===name))}
+
+async function refresh(){if(transport==='cloud'||!token)return;
+ try{last=await api('/api/status');render(last);
+  $('dot').classList.remove('offline')}
+ catch(e){if(token){$('dot').classList.add('offline');
+  $('updated').textContent='連線中斷，自動重試中…'}}}
+
+function appRows(apps){
+ if(!apps||!apps.length)return '<div class="muted">還沒有紀錄</div>';
+ const max=apps[0].seconds||1;
+ return apps.map(a=>'<div class="app-row"><div class="row"><span>'+esc(a.name)+
+  '</span><span>'+fmt(a.seconds)+'</span></div><div class="app-bar"><div style="width:'+
+  Math.max(2,a.seconds/max*100)+'%"></div></div></div>').join('')}
+
+function render(s){
+ $('pc').textContent=s.pc_name+' 的電腦';
+ const b=$('badge');b.textContent=s.status_text;b.className='badge '+s.status_class;
+ $('updated').textContent='更新於 '+s.updated_at;
+ $('windowInfo').textContent='允許時段 '+s.allowed_start+' – '+s.allowed_end;
+ $('used').textContent=fmt(s.used_seconds);
+ $('progress').style.width=(s.limit_minutes?
+  Math.min(100,s.used_seconds/60/s.limit_minutes*100):0)+'%';
+ $('limitInfo').textContent=s.limit_minutes?
+  ('上限 '+s.limit_minutes+' 分鐘，還剩 '+
+   fmt(Math.max(0,s.limit_minutes*60-s.used_seconds))):'每日上限：不限';
+ if(s.current_app){$('curApp').textContent=s.current_app.name;
+  $('curTitle').textContent=s.current_app.title||'';
+  $('curInfo').textContent='這次已連續用 '+fmt(s.current_app.session_seconds)+
+   '　今日共 '+fmt(s.current_app.today_seconds)}
+ else{$('curApp').textContent=s.locked?'已鎖定':'閒置中';
+  $('curTitle').textContent='';$('curInfo').textContent=''}
+ $('topApps').innerHTML=appRows(s.top_apps);
+ $('weekApps').innerHTML=appRows(s.week_top_apps);
+ const week=s.week_usage||[],max=Math.max(60,...week.map(d=>d.seconds));
+ $('week').innerHTML=week.map((d,i)=>'<div class="day'+
+  (i===week.length-1?' today':'')+'"><div class="col" style="height:'+
+  Math.max(3,d.seconds/max*72)+'px"></div>'+esc(d.label)+'<br>'+
+  Math.round(d.seconds/60)+'分</div>').join('');
+ $('pauseBtn').textContent=s.monitoring_enabled?'暫停監護':'恢復監護'}
+
+async function control(action,minutes){
+ if(action==='lock'&&!confirm('確定要立即鎖定電腦？'))return;
+ if(transport==='cloud'){cloudControl(action,minutes||0);return}
+ try{const d=await api('/api/control',{method:'POST',
+  body:JSON.stringify({action,minutes:minutes||0})});
+  toast(d.message||'已送出');setTimeout(refresh,700)}
+ catch(e){toast('送出失敗，檢查連線')}}
+function togglePause(){control(last&&last.monitoring_enabled?'pause':'resume')}
+function setLimit(){const v=prompt('每日上限（分鐘，0 = 不限）',
+ last?last.limit_minutes:120);if(v===null)return;
+ const n=parseInt(v,10);if(isNaN(n)||n<0){alert('請輸入 0 或正整數');return}
+ control('set_limit',n)}
+
+/*FG-CRYPTO-BEGIN*/
+function bytesToB64(bytes){let s='';bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
+function b64ToBytes(text){const s=atob(text);const out=new Uint8Array(s.length);
+ for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out}
+function parsePairing(code){
+ let cleaned=(code||'').toUpperCase().replace(/[^A-Z2-7]/g,'');
+ if(cleaned.startsWith('FG'))cleaned=cleaned.slice(2);
+ if(cleaned.length!==26)return null;
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+ let bits=0,value=0;const out=[];
+ for(const ch of cleaned){value=(value<<5)|alphabet.indexOf(ch);bits+=5;
+  if(bits>=8){out.push((value>>(bits-8))&255);bits-=8}}
+ return out.length===16?new Uint8Array(out):null}
+async function sha256(bytes){
+ return new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))}
+function concatBytes(a,b){const out=new Uint8Array(a.length+b.length);
+ out.set(a);out.set(b,a.length);return out}
+const textEnc=new TextEncoder(), textDec=new TextDecoder();
+async function deriveCloud(secret){
+ const roomBytes=await sha256(concatBytes(secret,textEnc.encode('|room')));
+ const room=[...roomBytes].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+ return {statusTopic:'fg1/'+room+'/status',cmdTopic:'fg1/'+room+'/cmd',
+  encKey:await sha256(concatBytes(secret,textEnc.encode('|enc'))),
+  macKey:await sha256(concatBytes(secret,textEnc.encode('|mac')))}}
+function rotl(v,n){return ((v<<n)|(v>>>(32-n)))>>>0}
+function quarter(x,a,b,c,d){
+ x[a]=(x[a]+x[b])>>>0;x[d]=rotl(x[d]^x[a],16);
+ x[c]=(x[c]+x[d])>>>0;x[b]=rotl(x[b]^x[c],12);
+ x[a]=(x[a]+x[b])>>>0;x[d]=rotl(x[d]^x[a],8);
+ x[c]=(x[c]+x[d])>>>0;x[b]=rotl(x[b]^x[c],7)}
+function chacha20Xor(key,nonce,data){
+ const consts=[0x61707865,0x3320646e,0x79622d32,0x6b206574];
+ const read32=(buf,off)=>((buf[off])|(buf[off+1]<<8)|(buf[off+2]<<16)|(buf[off+3]<<24))>>>0;
+ const state=new Uint32Array(16);
+ state.set(consts,0);
+ for(let i=0;i<8;i++)state[4+i]=read32(key,i*4);
+ state[12]=0;
+ for(let i=0;i<3;i++)state[13+i]=read32(nonce,i*4);
+ const out=new Uint8Array(data.length);
+ for(let offset=0;offset<data.length;offset+=64){
+  const block=Uint32Array.from(state);
+  for(let round=0;round<10;round++){
+   quarter(block,0,4,8,12);quarter(block,1,5,9,13);
+   quarter(block,2,6,10,14);quarter(block,3,7,11,15);
+   quarter(block,0,5,10,15);quarter(block,1,6,11,12);
+   quarter(block,2,7,8,13);quarter(block,3,4,9,14)}
+  const stream=new Uint8Array(64);
+  for(let i=0;i<16;i++){const v=(block[i]+state[i])>>>0;
+   stream[i*4]=v&255;stream[i*4+1]=(v>>8)&255;
+   stream[i*4+2]=(v>>16)&255;stream[i*4+3]=(v>>24)&255}
+  for(let i=0;i<Math.min(64,data.length-offset);i++)
+   out[offset+i]=data[offset+i]^stream[i];
+  state[12]=(state[12]+1)>>>0}
+ return out}
+async function hmacSha256(key,data){
+ const cryptoKey=await crypto.subtle.importKey('raw',key,
+  {name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+ return {cryptoKey,
+  sign:async()=>new Uint8Array(await crypto.subtle.sign('HMAC',cryptoKey,data)),
+  verify:async(sig)=>crypto.subtle.verify('HMAC',cryptoKey,sig,data)}}
+async function cloudEncrypt(derived,obj){
+ const nonce=crypto.getRandomValues(new Uint8Array(12));
+ const plain=textEnc.encode(JSON.stringify(obj));
+ const cipher=chacha20Xor(derived.encKey,nonce,plain);
+ const mac=await (await hmacSha256(derived.macKey,
+  concatBytes(nonce,cipher))).sign();
+ return JSON.stringify({v:1,n:bytesToB64(nonce),
+  c:bytesToB64(cipher),m:bytesToB64(mac)})}
+async function cloudDecrypt(derived,text){
+ try{const data=JSON.parse(text);
+  const nonce=b64ToBytes(data.n),cipher=b64ToBytes(data.c),mac=b64ToBytes(data.m);
+  const ok=await (await hmacSha256(derived.macKey,
+   concatBytes(nonce,cipher))).verify(mac);
+  if(!ok)return null;
+  return JSON.parse(textDec.decode(chacha20Xor(derived.encKey,nonce,cipher)))}
+ catch(e){return null}}
+/*FG-CRYPTO-END*/
+
+/*FG-MQTT-BEGIN*/
+function createMqttClient(url,handlers){
+ let ws=null,buffer=new Uint8Array(0),packetId=0,pingTimer=null,closed=false;
+ function encodeLength(n){const out=[];
+  do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;out.push(b)}while(n>0);
+  return out}
+ function encodeString(s){const data=new TextEncoder().encode(s);
+  return [data.length>>8,data.length&255,...data]}
+ function send(header,body){
+  if(!ws||ws.readyState!==1)return false;
+  ws.send(new Uint8Array([header,...encodeLength(body.length),...body]));
+  return true}
+ function parsePackets(){
+  while(buffer.length>=2){
+   let multiplier=1,length=0,index=1;
+   while(true){if(index>=buffer.length)return;
+    const byte=buffer[index];length+=(byte&127)*multiplier;index++;
+    if(!(byte&128))break;multiplier*=128}
+   if(buffer.length<index+length)return;
+   const header=buffer[0],payload=buffer.slice(index,index+length);
+   buffer=buffer.slice(index+length);
+   handlePacket(header>>4,header&15,payload)}}
+ function handlePacket(type,flags,payload){
+  if(type===2){ // CONNACK
+   if(payload[1]===0){handlers.onState('connected');
+    pingTimer=setInterval(()=>send(0xC0,[]),30000)}
+   else handlers.onState('refused')}
+  else if(type===3){ // PUBLISH
+   const topicLen=(payload[0]<<8)|payload[1];
+   const topic=new TextDecoder().decode(payload.slice(2,2+topicLen));
+   let rest=payload.slice(2+topicLen);
+   const qos=(flags>>1)&3;
+   if(qos>0){const id=rest.slice(0,2);rest=rest.slice(2);
+    if(qos===1)send(0x40,[...id])}
+   handlers.onMessage(topic,new TextDecoder().decode(rest))}}
+ return {
+  connect(clientId){
+   ws=new WebSocket(url,'mqtt');ws.binaryType='arraybuffer';
+   ws.onopen=()=>{const body=[...encodeString('MQTT'),4,0x02,0,60,
+    ...encodeString(clientId)];send(0x10,body)};
+   ws.onmessage=event=>{const chunk=new Uint8Array(event.data);
+    const merged=new Uint8Array(buffer.length+chunk.length);
+    merged.set(buffer);merged.set(chunk,buffer.length);
+    buffer=merged;parsePackets()};
+   ws.onclose=()=>{clearInterval(pingTimer);
+    if(!closed)handlers.onState('closed')};
+   ws.onerror=()=>{try{ws.close()}catch(e){}}},
+  subscribe(topic){packetId=(packetId+1)%65535||1;
+   send(0x82,[packetId>>8,packetId&255,...encodeString(topic),1])},
+  publish(topic,text,qos){packetId=(packetId+1)%65535||1;
+   const body=[...encodeString(topic)];
+   if(qos)body.push(packetId>>8,packetId&255);
+   body.push(...new TextEncoder().encode(text));
+   return send(0x30|((qos||0)<<1),body)},
+  close(){closed=true;clearInterval(pingTimer);
+   try{send(0xE0,[]);ws&&ws.close()}catch(e){}}}}
+/*FG-MQTT-END*/
+
+let cloud={client:null,derived:null,secret:null,code:'',
+ loggedIn:false,wantConnected:false,lastStatusTs:0,loginTimer:null,
+ reconnectTimer:null};
+function cloudDisconnect(){cloud.wantConnected=false;cloud.loggedIn=false;
+ clearTimeout(cloud.loginTimer);clearTimeout(cloud.reconnectTimer);
+ if(cloud.client){cloud.client.close();cloud.client=null}}
+async function cloudLogin(code){
+ const secret=parsePairing(code);
+ if(!secret){$('loginErr').textContent='配對碼格式不對，請確認完整輸入';return}
+ cloudDisconnect();
+ cloud.secret=secret;cloud.code=code.trim();cloud.wantConnected=true;
+ cloud.derived=await deriveCloud(secret);
+ $('loginErr').textContent='雲端連線中…';
+ cloudConnect();
+ clearTimeout(cloud.loginTimer);
+ cloud.loginTimer=setTimeout(()=>{
+  if(!cloud.loggedIn){cloudDisconnect();
+   $('loginErr').textContent='連不到電腦：配對碼可能錯誤，或電腦沒開 FamilyGuard／雲端未啟用'}
+ },15000)}
+function cloudConnect(){
+ const client=createMqttClient('wss://broker.hivemq.com:8884/mqtt',{
+  onState(state){
+   if(state==='connected'){client.subscribe(cloud.derived.statusTopic);
+    if(cloud.loggedIn){$('dot').classList.remove('offline');toast('雲端已重新連線')}}
+   else if(cloud.wantConnected&&cloud.loggedIn){
+    $('dot').classList.add('offline');
+    $('updated').textContent='雲端連線中斷，自動重連中…';
+    clearTimeout(cloud.reconnectTimer);
+    cloud.reconnectTimer=setTimeout(()=>{if(cloud.wantConnected)cloudConnect()},5000)}},
+  async onMessage(topic,text){
+   if(topic!==cloud.derived.statusTopic)return;
+   const snapshot=await cloudDecrypt(cloud.derived,text);
+   if(!snapshot)return;
+   last=snapshot;cloud.lastStatusTs=snapshot.ts||Math.floor(Date.now()/1000);
+   if(!cloud.loggedIn){cloud.loggedIn=true;transport='cloud';
+    localStorage.setItem('fg_pairing',cloud.code);
+    localStorage.setItem('fg_mode','cloud');show()}
+   render(snapshot);cloudTick()}});
+ cloud.client=client;
+ client.connect('fg-phone-'+Math.random().toString(16).slice(2,10))}
+async function cloudControl(action,minutes){
+ if(!cloud.client||!cloud.derived){toast('雲端未連線');return}
+ const payload=await cloudEncrypt(cloud.derived,{action,minutes,
+  ts:Math.floor(Date.now()/1000),
+  id:Date.now().toString(36)+Math.random().toString(36).slice(2,10)});
+ if(cloud.client.publish(cloud.derived.cmdTopic,payload,1))
+  toast('指令已送出，等待電腦回應');
+ else toast('送出失敗，檢查連線')}
+function cloudTick(){
+ if(transport!=='cloud')return;
+ const age=Math.floor(Date.now()/1000)-cloud.lastStatusTs;
+ if(age>45){$('dot').classList.add('offline');
+  $('updated').textContent='電腦可能離線（最後回報 '+age+' 秒前）'}
+ else{$('dot').classList.remove('offline');
+  if(last)$('updated').textContent='雲端更新於 '+last.updated_at}}
+
+
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+const savedPairing=localStorage.getItem('fg_pairing');
+if(mode==='cloud'&&savedPairing){$('login').classList.remove('hidden');cloudLogin(savedPairing)}
+else if(token&&base&&mode==='lan'){transport='lan';show()}
+else $('login').classList.remove('hidden');
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+ navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
